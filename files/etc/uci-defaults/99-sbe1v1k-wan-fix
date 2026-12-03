@@ -1,31 +1,29 @@
 #!/bin/sh
-# 99-sbe1v1k-wan-fix - 启动后强制稳定 WAN 口链路
+# 99-sbe1v1k-wan-fix - H/W 4.0 WAN 链路稳定
 
 # 只在 SBE1V1K 上执行
 [ -f /proc/device-tree/model ] || exit 0
-grep -q "SBE1V1K\|sbe1v1k" /proc/device-tree/model 2>/dev/null || exit 0
+grep -qi "sbe1v1k\|SBE1V1K" /proc/device-tree/model 2>/dev/null || exit 0
 
-logger -t sbe1v1k-wan-fix "Starting WAN link stabilization..."
+logger -t sbe1v1k-wan-fix "Starting WAN stabilization..."
 
-# 给 PCS 足够时间完成初始化
-sleep 8
+# 给 PCS 足够时间
+sleep 10
 
 # 强制重新协商
-if command -v ethtool >/dev/null 2>&1; then
+if command -v ethtool >/dev/null; then
     ethtool -r wan 2>/dev/null
-    sleep 2
-    # 尝试只通告 100M/1G/2.5G（避免 10G 协商失败导致掉线）
+    sleep 3
+    # 只通告 100M + 1G + 2.5G，避免 10G 协商失败导致掉线
     ethtool -s wan advertise 0x03f 2>/dev/null || true
     sleep 3
     ethtool -r wan 2>/dev/null
 fi
 
-# 如果还是 down，就强制 up 一次
 ip link set wan up 2>/dev/null
-sleep 2
+sleep 3
 
-# 记录最终状态
-logger -t sbe1v1k-wan-fix "WAN status: $(cat /sys/class/net/wan/operstate 2>/dev/null)"
+logger -t sbe1v1k-wan-fix "Final status: $(cat /sys/class/net/wan/operstate 2>/dev/null)"
 ethtool wan 2>/dev/null | logger -t sbe1v1k-wan-fix
 
 exit 0
