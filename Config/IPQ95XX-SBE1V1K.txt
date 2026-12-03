@@ -91,3 +91,10 @@ CONFIG_PACKAGE_kmod-tun=y
 
 # ========== DNS：只交给 mosdns ==========
 CONFIG_PACKAGE_luci-app-mosdns=y
+
+# ===== SBE1V1K 10G WAN 稳定性增强 =====
+CONFIG_PACKAGE_kmod-phy-realtek=y
+CONFIG_PACKAGE_kmod-pcs-qcom-ipq9574=y
+CONFIG_PACKAGE_ethtool=y
+CONFIG_PACKAGE_ethtool-full=y
+# CONFIG_PACKAGE_kmod-phy-realtek is not set   # 防止被覆盖
