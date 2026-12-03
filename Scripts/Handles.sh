@@ -45,13 +45,14 @@ FIX "mini-diskmanager" "$PACKAGE_PATH/luci-app-mini-diskmanager" sed -i "s/servi
 FIX "natmapt" "$PACKAGE_PATH/luci-app-natmapt" sed -i "s/network/services/g" \
 	"$PACKAGE_PATH/luci-app-natmapt/root/usr/share/luci/menu.d/luci-app-natmap.json"
 
-# ==================== SBE1V1K PCS Fix ====================
-if echo "$WRT_CONFIG" | grep -q "IPQ95XX-SBE1V1K"; then
-    echo ">>> Detected SBE1V1K, applying PCS-Fix.sh"
-    if [ -f "$GITHUB_WORKSPACE/Scripts/PCS-Fix.sh" ]; then
-        bash "$GITHUB_WORKSPACE/Scripts/PCS-Fix.sh"
-    else
-        echo "WARNING: PCS-Fix.sh not found!"
-    fi
+# ========== SBE1V1K 10G PCS 专项修复 ==========
+# 只在 IPQ95XX / SBE1V1K 配置时执行
+if [[ "${WRT_CONFIG}" == *"IPQ95XX"* ]] || [[ "${WRT_CONFIG}" == *"SBE1V1K"* ]]; then
+	echo " "
+	echo ">>> Applying SBE1V1K PCS / USXGMII fix..."
+	if [ -f "$GITHUB_WORKSPACE/Scripts/PCS-Fix.sh" ]; then
+		bash "$GITHUB_WORKSPACE/Scripts/PCS-Fix.sh"
+	else
+		echo "PCS-Fix.sh not found, skip"
+	fi
 fi
-# ========================================================
