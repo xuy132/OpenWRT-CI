@@ -65,10 +65,11 @@ UPDATE_PACKAGE "Open-Box" "liandu2024/Open-Box" "main"
 
 UPDATE_PACKAGE "easytier" "EasyTier/luci-app-easytier" "main"
 UPDATE_PACKAGE "qmodem" "FUjr/QModem" "main"
-UPDATE_PACKAGE "viking" "VIKINGYFY/packages" "main" "" "axonhub diskmanager gecoosac miniupnpd sing-box luci-app-homeproxy luci-app-timewol luci-app-upnp luci-app-wolplus luci-app-wolultra"
+# 移除第5参数里的 luci-app-homeproxy，并清理 VIKINGYFY/packages 内可能存在的 homeproxy / mosdns
+UPDATE_PACKAGE "viking" "VIKINGYFY/packages" "main" "" "axonhub diskmanager gecoosac miniupnpd sing-box luci-app-timewol luci-app-upnp luci-app-wolplus luci-app-wolultra"
+rm -rf ./package/packages/*homeproxy* ./package/packages/*mosdns* ./feeds/*/*homeproxy* ./feeds/*/*mosdns* ./feeds/packages/utils/v2dat
 
 UPDATE_PACKAGE "diskman" "sbwml/luci-app-diskman" "main"
-UPDATE_PACKAGE "mosdns" "sbwml/luci-app-mosdns" "v5" "" "v2dat"
 UPDATE_PACKAGE "openlist2" "sbwml/luci-app-openlist2" "main"
 UPDATE_PACKAGE "qbittorrent" "sbwml/luci-app-qbittorrent" "master" "" "qt6base qt6tools rblibtorrent"
 UPDATE_PACKAGE "quickfile" "sbwml/luci-app-quickfile" "main"
@@ -92,6 +93,24 @@ UPDATE_PACKAGE "netmonitor" "LianXia233/luci-app-netmonitor" "main"
 UPDATE_PACKAGE "qmodem-generic" "LianXia233/luci-app-qmodem-generic" "main"
 UPDATE_PACKAGE "istore-ui" "linkease/istore-ui" "main"
 UPDATE_PACKAGE "istore-luci" "linkease/istore" "main"
+
+# 仅从 kenzok8/small 抽取 luci-app-homeproxy 与 mosdns 全家桶（避免整库覆盖 passwall/nikki/momo）
+SMALL_TMP="/tmp/kenzo_small"
+rm -rf "$SMALL_TMP"
+if git clone --depth=1 --single-branch https://github.com/kenzok8/small.git "$SMALL_TMP"; then
+	for pkg in luci-app-homeproxy luci-app-mosdns mosdns v2dat; do
+		if [ -d "$SMALL_TMP/$pkg" ]; then
+			rm -rf "./package/$pkg"
+			cp -rf "$SMALL_TMP/$pkg" ./package/
+			echo "[OK] Imported $pkg from kenzok8/small"
+		else
+			echo "[WARN] $pkg not found in kenzok8/small"
+		fi
+	done
+	rm -rf "$SMALL_TMP"
+else
+	echo "[WARN] Failed to clone kenzok8/small"
+fi
 
 # Imported packages may still name the retired feed-local Rust helpers.
 # Rewrite those declarations to the current OpenWrt core helpers.
