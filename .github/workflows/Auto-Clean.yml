@@ -4,22 +4,75 @@
 name: Auto-Clean
 
 on:
-  #自动清理：每天早上5点
+  # 自动清理：每天早上5点（UTC 13:13 ≈ 北京时间 21:13）
   schedule:
     - cron: 13 13 * * *
-  #手动清理
+  # 手动清理
   workflow_dispatch:
 
-permissions: write-all
+permissions:
+  contents: write
+  actions: write
 
 jobs:
-  auto_clean:
+  sync_upstream:
     runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Merge upstream while keeping local state files
+        env:
+          UPSTREAM_REPO: https://github.com/VIKINGYFY/OpenWRT-CI.git
+          KEEP_FILES: Scripts/Packages.sh
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream "$UPSTREAM_REPO"
+          git fetch upstream main --depth=1 || git fetch upstream main
+
+          if git merge --no-commit --no-ff upstream/main; then
+            if git diff --cached --quiet; then
+              echo "Already up to date with upstream/main."
+              exit 0
+            fi
+            git commit -m "chore: sync upstream/main"
+            git push origin main
+            exit 0
+          fi
+
+          echo "Merge conflict detected; preserving KEEP_FILES where possible."
+          for f in $KEEP_FILES; do
+            if git ls-files -u -- "$f" | grep -q .; then
+              git checkout --ours -- "$f"
+              git add -- "$f"
+            fi
+          done
+
+          if git ls-files -u | grep -q .; then
+            echo "Remaining unmerged conflicts found; aborting auto-sync to avoid silent breakage:"
+            git ls-files -u
+            git merge --abort
+            exit 1
+          fi
+
+          git commit -m "chore: sync upstream/main (keep local Packages.sh)"
+          git push origin main
+
+  auto_clean:
+    needs: sync_upstream
+    runs-on: ubuntu-latest
+    permissions: write-all
     steps:
       - name: Delete old Releases and Workflows
         uses: ophub/delete-releases-workflows@main
         with:
-          gh_token: ${{secrets.GITHUB_TOKEN}}
+          gh_token: ${{ secrets.GITHUB_TOKEN }}
           delete_releases: true
           releases_keep_latest: 0
           delete_tags: true
